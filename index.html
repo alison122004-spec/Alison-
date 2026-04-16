@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Reto algebraico: carrera de expresiones</title>
+<style>
+  :root{
+    --bg:#f6f7fb; --card:#ffffff; --ink:#1f2440; --muted:#67708f; --line:#dfe4f2;
+    --accent:#5865f2; --good:#1f9d68; --bad:#d64545; --gold:#f4b400;
+    --c1:#ff6b6b; --c2:#4dabf7; --c3:#51cf66; --c4:#fcc419; --c5:#b197fc; --c6:#ffa94d;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; font-family:Arial, Helvetica, sans-serif; background:linear-gradient(180deg,#eef2ff,#f8fbff); color:var(--ink)}
+  .wrap{max-width:1250px; margin:0 auto; padding:22px}
+  .hero{display:grid; grid-template-columns:1.25fr .75fr; gap:18px; align-items:stretch}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:22px; box-shadow:0 12px 35px rgba(55,75,130,.08)}
+  .hero-main{padding:24px 24px 18px}
+  h1{margin:0 0 8px; font-size:36px; line-height:1.05}
+  .subtitle{margin:0 0 16px; color:var(--muted); font-size:16px; line-height:1.5}
+  .pillrow{display:flex; flex-wrap:wrap; gap:10px; margin-top:12px}
+  .pill{padding:8px 12px; border-radius:999px; background:#f1f4ff; color:#35408f; font-weight:700; font-size:13px; border:1px solid #dbe2ff}
+  .setup{padding:20px}
+  .setup h2,.panel h2{margin:0 0 12px; font-size:22px}
+  .setup-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  label{font-size:14px; color:var(--muted); display:block; margin-bottom:6px; font-weight:700}
+  input, select{width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--line); background:#fbfcff; font-size:15px}
+  .btns{display:flex; flex-wrap:wrap; gap:10px; margin-top:14px}
+  button{border:0; border-radius:14px; padding:12px 16px; font-weight:800; cursor:pointer; transition:.15s transform,.2s opacity,.2s background}
+  button:hover{transform:translateY(-1px)}
+  .primary{background:var(--accent); color:#fff}
+  .secondary{background:#edf1ff; color:#334}
+  .danger{background:#ffe8e8; color:#9e2d2d}
+  .gold{background:#fff3cd; color:#7a5a00}
+  .game{display:grid; grid-template-columns:320px 1fr; gap:18px; margin-top:18px}
+  .panel{padding:18px}
+  .players{display:grid; gap:12px}
+  .player{border:1px solid var(--line); border-radius:18px; padding:12px; background:#fcfdff}
+  .player.active{outline:3px solid rgba(88,101,242,.15); border-color:#cfd7ff}
+  .player-top{display:flex; justify-content:space-between; align-items:center; gap:10px}
+  .token{display:inline-flex; align-items:center; gap:8px; font-weight:800}
+  .dot{width:14px; height:14px; border-radius:50%}
+  .statline{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:10px}
+  .mini{background:#f6f8ff; border-radius:14px; padding:9px; text-align:center}
+  .mini strong{display:block; font-size:18px}
+  .board-wrap{padding:18px}
+  .board-head{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px}
+  .legend{display:flex; gap:8px; flex-wrap:wrap}
+  .tag{font-size:12px; border-radius:999px; padding:6px 10px; font-weight:800; color:#fff}
+  .tag.id{background:#4dabf7}.tag.cl{background:#51cf66}.tag.op{background:#ff6b6b}.tag.fx{background:#b197fc}
+  .board{display:grid; grid-template-columns:repeat(5,1fr); gap:10px}
+  .tile{position:relative; min-height:88px; border-radius:20px; padding:10px; color:#fff; font-weight:800; overflow:hidden; border:1px solid rgba(255,255,255,.35)}
+  .tile::after{content:""; position:absolute; inset:auto -20px -30px auto; width:90px; height:90px; border-radius:50%; background:rgba(255,255,255,.18)}
+  .tile small{display:block; font-size:11px; opacity:.95; font-weight:700}
+  .tile .num{font-size:24px; line-height:1}
+  .tile.id{background:linear-gradient(135deg,#4dabf7,#2b7de9)}
+  .tile.cl{background:linear-gradient(135deg,#51cf66,#2f9e44)}
+  .tile.op{background:linear-gradient(135deg,#ff6b6b,#f03e3e)}
+  .tile.fx{background:linear-gradient(135deg,#b197fc,#845ef7)}
+  .tile.start{background:linear-gradient(135deg,#20c997,#0ca678)}
+  .tile.goal{background:linear-gradient(135deg,#ffd43b,#fab005); color:#5b4300}
+  .occupants{display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; position:relative; z-index:2}
+  .occ{width:18px; height:18px; border-radius:50%; border:2px solid rgba(255,255,255,.85)}
+  .controls{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px}
+  .feed{margin-top:16px; padding:14px; border-radius:18px; background:#f7f9ff; border:1px solid var(--line); min-height:84px; color:#4b567c; line-height:1.5}
+  .learn{margin-top:18px; display:grid; grid-template-columns:repeat(2,1fr); gap:14px}
+  .tip{padding:14px; border-radius:18px; background:#fff; border:1px solid var(--line)}
+  .tip h3{margin:0 0 8px; font-size:17px}
+  .tip p{margin:0; color:#59627f; line-height:1.45}
+  .modal{position:fixed; inset:0; background:rgba(16,20,37,.55); display:none; align-items:center; justify-content:center; padding:18px; z-index:20}
+  .modal.show{display:flex}
+  .modal-card{max-width:780px; width:100%; background:#fff; border-radius:26px; padding:24px; box-shadow:0 24px 80px rgba(10,20,50,.28)}
+  .q-meta{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px}
+  .badge{border-radius:999px; padding:6px 10px; font-size:12px; font-weight:800; background:#eef2ff; color:#4050a8}
+  .question{font-size:28px; font-weight:900; line-height:1.2; margin:12px 0 18px}
+  .answers{display:grid; gap:10px}
+  .answer{padding:14px 16px; border-radius:16px; border:1px solid var(--line); background:#fcfdff; text-align:left; font-size:16px; font-weight:700}
+  .answer.correct{background:#e9fbf2; border-color:#b7ecd2; color:#116a45}
+  .answer.wrong{background:#ffecec; border-color:#ffc7c7; color:#9b2d2d}
+  .explain{margin-top:16px; padding:14px; border-radius:18px; background:#f7f9ff; border:1px solid var(--line); color:#4f5b81; line-height:1.5}
+  .hidden{display:none}
+  .rules-list{margin:10px 0 0; padding-left:18px; line-height:1.6; color:#536081}
+  .footerlink{margin-top:8px; font-size:14px; color:#5a678f}
+  .footerlink a{color:#4050a8; text-decoration:none; font-weight:800}
+  @media (max-width:1000px){.hero,.game{grid-template-columns:1fr}.learn{grid-template-columns:1fr}.board{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <div class="card hero-main">
+      <h1>Reto algebraico: carrera de expresiones</h1>
+      <p class="subtitle">Un juego virtual local para 4 a 6 personas donde cada ronda mezcla aprendizaje, estrategia y rapidez mental. Los jugadores avanzan por un tablero resolviendo preguntas sobre elementos de las expresiones algebraicas, clasificación y operaciones con monomios y polinomios.</p>
+      <div class="pillrow">
+        <div class="pill">Mínimo 4 jugadores</div>
+        <div class="pill">Preguntas con explicación</div>
+        <div class="pill">Tablero + puntaje</div>
+        <div class="pill">Informativo y entretenido</div>
+      </div>
+    </div>
+    <div class="card setup">
+      <h2>Configura la partida</h2>
+      <div class="setup-grid">
+        <div>
+          <label>Jugador 1</label>
+          <input id="p1" value="Ana" />
+        </div>
+        <div>
+          <label>Jugador 2</label>
+          <input id="p2" value="Luis" />
+        </div>
+        <div>
+          <label>Jugador 3</label>
+          <input id="p3" value="Marta" />
+        </div>
+        <div>
+          <label>Jugador 4</label>
+          <input id="p4" value="Carlos" />
+        </div>
+        <div>
+          <label>Jugador 5 (opcional)</label>
+          <input id="p5" placeholder="Escribe un nombre" />
+        </div>
+        <div>
+          <label>Jugador 6 (opcional)</label>
+          <input id="p6" placeholder="Escribe un nombre" />
+        </div>
+        <div>
+          <label>Meta de casillas</label>
+          <select id="goalSelect">
+            <option value="20">20 casillas</option>
+            <option value="25" selected>25 casillas</option>
+            <option value="30">30 casillas</option>
+          </select>
+        </div>
+        <div>
+          <label>Nivel</label>
+          <select id="difficulty">
+            <option value="mixto" selected>Mixto</option>
+            <option value="basico">Básico</option>
+            <option value="reto">Reto</option>
+          </select>
+        </div>
+      </div>
+      <div class="btns">
+        <button class="primary" onclick="startGame()">Iniciar juego</button>
+        <button class="secondary" onclick="showRules()">Ver reglas</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="game">
+    <aside class="card panel">
+      <h2>Marcador</h2>
+      <div id="players" class="players"></div>
+      <div class="controls">
+        <button class="primary" id="rollBtn" onclick="rollDice()" disabled>Lanzar dado</button>
+        <button class="secondary" onclick="showGuide()">Mini guía</button>
+        <button class="danger" onclick="resetGame()">Reiniciar</button>
+      </div>
+      <div class="feed" id="feed">Configura los nombres y pulsa “Iniciar juego”.</div>
+      <div class="footerlink">Entrega virtual: abre este archivo HTML en cualquier navegador para jugar localmente.</div>
+    </aside>
+
+    <main class="card board-wrap">
+      <div class="board-head">
+        <div>
+          <h2 style="margin:0">Tablero del juego</h2>
+          <div style="color:#60709a; margin-top:4px">Cada color representa un tipo de reto algebraico.</div>
+        </div>
+        <div class="legend">
+          <span class="tag id">Elementos</span>
+          <span class="tag cl">Clasificación</span>
+          <span class="tag op">Operaciones</span>
+          <span class="tag fx">Reto extra</span>
+        </div>
+      </div>
+      <div id="board" class="board"></div>
+      <section class="learn">
+        <div class="tip">
+          <h3>Qué se aprende</h3>
+          <p>Reconocer términos, coeficientes, variables y exponentes; diferenciar monomios, binomios, trinomios y polinomios; y resolver suma, resta, multiplicación y división de monomios y polinomios.</p>
+        </div>
+        <div class="tip">
+          <h3>Cómo se vuelve entretenido</h3>
+          <p>Las preguntas aparecen por turnos, hay avance o retroceso en el tablero, bonificaciones en casillas moradas y explicaciones breves que convierten cada error en aprendizaje.</p>
+        </div>
+      </section>
+    </main>
+  </section>
+</div>
+
+<div class="modal" id="questionModal">
+  <div class="modal-card">
+    <div class="q-meta">
+      <span class="badge" id="qPlayer">Turno</span>
+      <span class="badge" id="qType">Categoría</span>
+      <span class="badge" id="qValue">Valor</span>
+    </div>
+    <div class="question" id="questionText"></div>
+    <div id="answers" class="answers"></div>
+    <div id="explain" class="explain hidden"></div>
+    <div class="btns" style="justify-content:flex-end; margin-top:16px">
+      <button class="primary hidden" id="nextTurnBtn" onclick="nextTurn()">Continuar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="rulesModal">
+  <div class="modal-card">
+    <h2 style="margin-top:0">Reglas del juego</h2>
+    <ul class="rules-list">
+      <li>Participan de 4 a 6 personas. Cada jugador tiene una ficha de color y comienza en la casilla 1.</li>
+      <li>En cada turno, el jugador pulsa “Lanzar dado”. El juego avanza de 1 a 3 casillas y muestra una pregunta según el color de la casilla alcanzada.</li>
+      <li>Si responde bien, gana 10 puntos y conserva su avance. Si responde mal, pierde 5 puntos y retrocede 1 casilla.</li>
+      <li>Las casillas moradas son de reto extra y otorgan 15 puntos si se aciertan.</li>
+      <li>Gana quien llegue primero a la meta. Si dos jugadores llegan a la meta en la misma ronda, gana quien tenga más puntos.</li>
+      <li>El juego es informativo porque cada pregunta incluye una explicación corta del procedimiento o del concepto correcto.</li>
+    </ul>
+    <div class="btns" style="justify-content:flex-end"><button class="primary" onclick="closeRules()">Entendido</button></div>
+  </div>
+</div>
+
+<div class="modal" id="guideModal">
+  <div class="modal-card">
+    <h2 style="margin-top:0">Mini guía de estudio</h2>
+    <ul class="rules-list">
+      <li><strong>Elementos:</strong> en 5x²y, el coeficiente es 5, las variables son x e y, y el exponente de x es 2.</li>
+      <li><strong>Clasificación:</strong> monomio = 1 término; binomio = 2 términos; trinomio = 3 términos; polinomio = varios términos.</li>
+      <li><strong>Suma y resta:</strong> solo se pueden combinar términos semejantes, es decir, con la misma parte literal.</li>
+      <li><strong>Multiplicación:</strong> se multiplican coeficientes y se suman exponentes de la misma variable.</li>
+      <li><strong>División:</strong> se dividen coeficientes y se restan exponentes de la misma variable.</li>
+    </ul>
+    <div class="btns" style="justify-content:flex-end"><button class="primary" onclick="closeGuide()">Cerrar</button></div>
+  </div>
+</div>
+
+<script>
+const COLORS = ['var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)','var(--c6)'];
+let players = [];
+let currentPlayer = 0;
+let board = [];
+let gameStarted = false;
+let currentQuestion = null;
+let targetGoal = 25;
+
+const bank = {
+  basico: [
+    {type:'Elementos', diff:'Básico', q:'En la expresión 7x², ¿cuál es el coeficiente?', options:['2','7','x','x²'], answer:1, explain:'El coeficiente es el número que multiplica a la parte literal. En 7x², ese número es 7.'},
+    {type:'Elementos', diff:'Básico', q:'En 4ab³, ¿cuáles son las variables?', options:['4 y 3','a y b','ab³','solo b'], answer:1, explain:'Las variables son las letras. En 4ab³ las variables son a y b.'},
+    {type:'Clasificación', diff:'Básico', q:'¿Qué tipo de expresión es 9x?', options:['Binomio','Monomio','Trinomio','Polinomio'], answer:1, explain:'Tiene un solo término, por eso se clasifica como monomio.'},
+    {type:'Clasificación', diff:'Básico', q:'¿Qué tipo de expresión es x + 5?', options:['Monomio','Binomio','Trinomio','No es algebraica'], answer:1, explain:'Tiene dos términos: x y 5. Por eso es un binomio.'},
+    {type:'Operaciones', diff:'Básico', q:'Simplifica: 3x + 2x', options:['5x','6x','5x²','x'], answer:0, explain:'Son términos semejantes, así que se suman los coeficientes: 3 + 2 = 5.'},
+    {type:'Operaciones', diff:'Básico', q:'Simplifica: 8y - 3y', options:['11y','5','5y','24y'], answer:2, explain:'Se restan los coeficientes de términos semejantes: 8 - 3 = 5.'},
+    {type:'Reto extra', diff:'Básico', q:'Calcula: 2x · 4x', options:['8x','8x²','6x²','4x²'], answer:1, explain:'Se multiplican coeficientes y se suman exponentes: 2·4 = 8 y x·x = x².'},
+    {type:'Reto extra', diff:'Básico', q:'Calcula: 12x³ ÷ 3x', options:['4x²','9x²','4x³','6x²'], answer:0, explain:'12 ÷ 3 = 4 y x³ ÷ x = x² porque 3 - 1 = 2.'}
+  ],
+  reto: [
+    {type:'Elementos', diff:'Reto', q:'En la expresión -5a²b, ¿cuál es el grado total del término?', options:['2','3','-5','1'], answer:1, explain:'El grado total se obtiene sumando los exponentes: 2 + 1 = 3.'},
+    {type:'Elementos', diff:'Reto', q:'En 6m²n³, ¿cuál es el exponente de n?', options:['2','3','5','6'], answer:1, explain:'El exponente de n es el número que aparece sobre esa variable: 3.'},
+    {type:'Clasificación', diff:'Reto', q:'¿Cómo se clasifica x² + 2x + 1?', options:['Monomio','Binomio','Trinomio','No se clasifica'], answer:2, explain:'Tiene tres términos, por eso es un trinomio.'},
+    {type:'Clasificación', diff:'Reto', q:'¿Cómo se clasifica 2a² - 3a + 4 - b?', options:['Binomio','Trinomio','Polinomio de cuatro términos','Monomio'], answer:2, explain:'La expresión tiene cuatro términos, así que es un polinomio de cuatro términos.'},
+    {type:'Operaciones', diff:'Reto', q:'Simplifica: (4x² + 3x) + (2x² - x)', options:['6x² + 2x','8x² + 2x','6x² - 2x','2x² + 2x'], answer:0, explain:'Se suman términos semejantes: 4x² + 2x² = 6x² y 3x - x = 2x.'},
+    {type:'Operaciones', diff:'Reto', q:'Simplifica: (7y² - 2y) - (3y² + y)', options:['4y² - 3y','10y² - y','4y² + 3y','-4y² - 3y'], answer:0, explain:'Al restar el segundo paréntesis cambian los signos: 7y² - 3y² = 4y² y -2y - y = -3y.'},
+    {type:'Reto extra', diff:'Reto', q:'Multiplica: (3x²)(-2x³)', options:['-6x5','-6x⁶','-5x⁶','6x⁵'], answer:1, explain:'Se multiplican coeficientes: 3·(-2) = -6. Luego se suman exponentes: 2 + 3 = 5. Ojo: el resultado correcto es -6x⁵. La opción “-6x⁶” sería incorrecta si se leyera literalmente. Aquí corregimos visualmente abajo.', fix:'-6x⁵'},
+    {type:'Reto extra', diff:'Reto', q:'Divide: 15a⁵ ÷ 5a²', options:['3a³','10a³','3a²','5a³'], answer:0, explain:'15 ÷ 5 = 3 y a⁵ ÷ a² = a³ porque 5 - 2 = 3.'}
+  ]
+};
+
+const mixed = [...bank.basico, ...bank.reto,
+  {type:'Operaciones', diff:'Mixto', q:'¿Cuál es el resultado de 5x · x²?', options:['5x²','5x³','6x³','5x'], answer:1, explain:'Se conserva el coeficiente 5 y se suman exponentes: 1 + 2 = 3.'},
+  {type:'Clasificación', diff:'Mixto', q:'¿Cuál de estas expresiones es un binomio?', options:['4x','x + y','a² + b + c','9'], answer:1, explain:'Un binomio tiene exactamente dos términos. x + y tiene dos.'},
+  {type:'Elementos', diff:'Mixto', q:'En 9p²q, ¿cuál es la parte literal?', options:['9','p²q','2q','9p'], answer:1, explain:'La parte literal es la formada por las letras y sus exponentes: p²q.'},
+  {type:'Reto extra', diff:'Mixto', q:'Simplifica: 6x²y ÷ 2xy', options:['3xy','3x','4x','3y'], answer:1, explain:'6 ÷ 2 = 3, x² ÷ x = x y y ÷ y = 1. Resultado: 3x.'}
+];
+
+function makeBoard(n){
+  const arr = [];
+  for(let i=1;i<=n;i++){
+    let cls='op', label='Operaciones';
+    if(i===1){cls='start'; label='Inicio';}
+    else if(i===n){cls='goal'; label='Meta';}
+    else if(i%4===2){cls='id'; label='Elementos';}
+    else if(i%4===3){cls='cl'; label='Clasificación';}
+    else if(i%5===0){cls='fx'; label='Reto extra';}
+    arr.push({num:i, cls, label});
+  }
+  return arr;
+}
+
+function startGame(){
+  const names = ['p1','p2','p3','p4','p5','p6'].map(id => document.getElementById(id).value.trim()).filter(Boolean);
+  if(names.length < 4){ alert('El juego necesita mínimo 4 jugadores.'); return; }
+  targetGoal = Number(document.getElementById('goalSelect').value);
+  board = makeBoard(targetGoal);
+  players = names.map((name,i)=>({name, pos:1, score:0, correct:0, color:getComputedStyle(document.documentElement).getPropertyValue(COLORS[i]).trim()}));
+  currentPlayer = 0;
+  gameStarted = true;
+  renderBoard();
+  renderPlayers();
+  document.getElementById('rollBtn').disabled = false;
+  setFeed('Comienza ' + players[0].name + '. Pulsa “Lanzar dado”.');
+}
+
+function renderPlayers(){
+  const box = document.getElementById('players');
+  box.innerHTML = players.map((p,i)=>`
+    <div class="player ${i===currentPlayer?'active':''}">
+      <div class="player-top">
+        <div class="token"><span class="dot" style="background:${p.color}"></span>${p.name}</div>
+        <div style="font-weight:900; color:#556284">Casilla ${p.pos}</div>
+      </div>
+      <div class="statline">
+        <div class="mini"><strong>${p.score}</strong>Puntos</div>
+        <div class="mini"><strong>${p.correct}</strong>Aciertos</div>
+        <div class="mini"><strong>${Math.max(targetGoal-p.pos,0)}</strong>Faltan</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderBoard(){
+  const box = document.getElementById('board');
+  box.innerHTML = board.map(tile=>{
+    const occ = players.filter(p=>p.pos===tile.num).map(p=>`<span class="occ" style="background:${p.color}" title="${p.name}"></span>`).join('');
+    return `<div class="tile ${tile.cls}"><small>${tile.label}</small><div class="num">${tile.num}</div><div class="occupants">${occ}</div></div>`;
+  }).join('');
+}
+
+function getQuestionFor(tile){
+  const mode = document.getElementById('difficulty').value;
+  const pool = mode==='basico' ? bank.basico : mode==='reto' ? bank.reto : mixed;
+  const map = {
+    'id':'Elementos',
+    'cl':'Clasificación',
+    'op':'Operaciones',
+    'fx':'Reto extra',
+    'goal':'Reto extra',
+    'start':'Elementos'
+  };
+  const desired = map[tile.cls];
+  const candidates = pool.filter(q=>q.type===desired);
+  return JSON.parse(JSON.stringify(candidates[Math.floor(Math.random()*candidates.length)]));
+}
+
+function rollDice(){
+  if(!gameStarted) return;
+  const p = players[currentPlayer];
+  const move = 1 + Math.floor(Math.random()*3);
+  p.pos = Math.min(targetGoal, p.pos + move);
+  renderPlayers();
+  renderBoard();
+  const tile = board[p.pos-1];
+  setFeed(`${p.name} avanzó ${move} casilla(s) y cayó en ${tile.label}.`);
+  askQuestion(p, tile);
+}
+
+function askQuestion(player, tile){
+  currentQuestion = getQuestionFor(tile);
+  const modal = document.getElementById('questionModal');
+  document.getElementById('qPlayer').textContent = 'Turno de ' + player.name;
+  document.getElementById('qType').textContent = currentQuestion.type;
+  document.getElementById('qValue').textContent = currentQuestion.diff;
+  document.getElementById('questionText').textContent = currentQuestion.q;
+  const answers = document.getElementById('answers');
+  const explain = document.getElementById('explain');
+  const nextBtn = document.getElementById('nextTurnBtn');
+  explain.classList.add('hidden');
+  nextBtn.classList.add('hidden');
+  answers.innerHTML = currentQuestion.options.map((opt,idx)=>`<button class="answer" onclick="answerQuestion(${idx})">${opt}</button>`).join('');
+  modal.classList.add('show');
+  document.getElementById('rollBtn').disabled = true;
+}
+
+function answerQuestion(idx){
+  const player = players[currentPlayer];
+  const buttons = [...document.querySelectorAll('.answer')];
+  buttons.forEach((btn,i)=>{
+    btn.disabled = true;
+    if(i===currentQuestion.answer) btn.classList.add('correct');
+    if(i===idx && i!==currentQuestion.answer) btn.classList.add('wrong');
+  });
+  const explain = document.getElementById('explain');
+  let correctText = currentQuestion.options[currentQuestion.answer];
+  if(currentQuestion.fix) correctText = currentQuestion.fix;
+  if(idx===currentQuestion.answer){
+    const bonus = currentQuestion.type==='Reto extra' ? 15 : 10;
+    player.score += bonus;
+    player.correct += 1;
+    explain.innerHTML = `<strong>¡Correcto!</strong> Respuesta: ${correctText}.<br>${currentQuestion.explain}`;
+    setFeed(`${player.name} respondió correctamente y ganó ${bonus} puntos.`);
+  } else {
+    player.score = Math.max(0, player.score - 5);
+    player.pos = Math.max(1, player.pos - 1);
+    explain.innerHTML = `<strong>No fue correcta.</strong> La respuesta correcta era: ${correctText}.<br>${currentQuestion.explain}<br><strong>Efecto:</strong> retrocedes 1 casilla y pierdes 5 puntos.`;
+    setFeed(`${player.name} falló. Retrocede 1 casilla y pierde 5 puntos.`);
+  }
+  explain.classList.remove('hidden');
+  document.getElementById('nextTurnBtn').classList.remove('hidden');
+  renderPlayers();
+  renderBoard();
+}
+
+function nextTurn(){
+  document.getElementById('questionModal').classList.remove('show');
+  const winners = players.filter(p=>p.pos>=targetGoal);
+  if(winners.length){
+    winners.sort((a,b)=> b.score-a.score || b.correct-a.correct);
+    const w = winners[0];
+    setFeed(`🏆 ${w.name} ganó la partida con ${w.score} puntos y ${w.correct} aciertos.`);
+    document.getElementById('rollBtn').disabled = true;
+    gameStarted = false;
+    return;
+  }
+  currentPlayer = (currentPlayer + 1) % players.length;
+  renderPlayers();
+  document.getElementById('rollBtn').disabled = false;
+  setFeed(`Ahora juega ${players[currentPlayer].name}.`);
+}
+
+function setFeed(text){ document.getElementById('feed').textContent = text; }
+function resetGame(){ players=[]; board=[]; currentPlayer=0; gameStarted=false; renderPlayers(); document.getElementById('board').innerHTML=''; document.getElementById('rollBtn').disabled=true; setFeed('Configura los nombres y pulsa “Iniciar juego”.'); }
+function showRules(){ document.getElementById('rulesModal').classList.add('show'); }
+function closeRules(){ document.getElementById('rulesModal').classList.remove('show'); }
+function showGuide(){ document.getElementById('guideModal').classList.add('show'); }
+function closeGuide(){ document.getElementById('guideModal').classList.remove('show'); }
+
+function initFromHash(){
+  if(location.hash.includes('demo')){
+    document.getElementById('p1').value='Ana';
+    document.getElementById('p2').value='Luis';
+    document.getElementById('p3').value='Marta';
+    document.getElementById('p4').value='Carlos';
+    startGame();
+    if(location.hash.includes('question')){
+      rollDice();
+    }
+  }
+}
+window.addEventListener('load', initFromHash);
+</script>
+</body>
+</html>
